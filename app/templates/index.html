@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Code Review Agent</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h2>🚀 Code Review Agent</h2>
+    <p>Enter your GitHub repository URL below to review your code.</p>
+
+    <input type="text" id="repoUrl" placeholder="https://github.com/username/repo-name" />
+    <button onclick="submitRepo()">Review Code</button>
+
+    <div id="result">Awaiting input...</div>
+
+    <script>
+    async function submitRepo() {
+        const repoUrl = document.getElementById("repoUrl").value;
+        const result = document.getElementById("result");
+        result.textContent = "Reviewing your code... please wait ⏳";
+
+        try {
+            const response = await fetch("/review", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ repo_url: repoUrl })
+            });
+
+            if (!response.ok) {
+                const text = await response.text();
+                throw new Error(`Server error ${response.status}: ${text}`);
+            }
+
+            const data = await response.json();
+
+            // ✅ Handle array of review objects properly
+            if (Array.isArray(data.review)) {
+                result.innerHTML = data.review
+                    .map(r => `
+                        <div class="file-block">
+                            <div class="file-title">📄 ${r.file}</div>
+                            <div>${r.review.replace(/\n/g, "<br>")}</div>
+                            <hr>
+                        </div>
+                    `)
+                    .join("");
+            } else {
+                result.textContent = data.review || data.error || "No response received.";
+            }
+        } catch (error) {
+            result.textContent = "⚠️ Something went wrong:\n" + error.message;
+        }
+    }
+    </script>
+
+</body>
+</html>
+
+
